@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cámara Arcana — El Ritual de la Luz</title>
+<style>
+/* ============================================================
+   CÁMARA ARCANA — Variables & Reset Global
+   ============================================================ */
+:root {
+  --void:        #05030a;
+  --abyss:       #0a0614;
+  --deep:        #0e0818;
+  --surface:     #140a20;
+  --lift:        #1c1030;
+  --border:      rgba(255,255,255,0.06);
+  --border-warm: rgba(180,100,200,0.15);
+  --gold:        #d4af68;
+  --gold-pale:   #e8d49a;
+  --gold-dim:    #7a6030;
+  --silver:      #8ea0b8;
+  --silver-pale: #c8d8e8;
+  --ember:       #c04040;
+  --jade:        #3aaa70;
+  --ice:         #60a0d0;
+  --text:        #ede0f0;
+  --text-dim:    #625870;
+  --text-mid:    #9c88a8;
+  --glow-gold:   rgba(212,175,104,0.2);
+  --glow-ice:    rgba(96,160,208,0.18);
+  --glow-ember:  rgba(192,64,64,0.18);
+  --tr-slow:     1.4s cubic-bezier(0.16,1,0.3,1);
+  --tr-med:      0.7s cubic-bezier(0.16,1,0.3,1);
+  --tr-fast:     0.28s ease;
+  --ff-display:  'Palatino Linotype','Book Antiqua',Palatino,serif;
+  --ff-mono:     'Courier New',Courier,monospace;
+  --ff-body:     Georgia,'Times New Roman',serif;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { font-size:16px; }
+body {
+  background: var(--void);
+  color: var(--text);
+  font-family: var(--ff-body);
+  overflow: hidden;
+  height: 100vh; width: 100vw;
+  cursor: none;
+}
+::-webkit-scrollbar { display:none; }
+
+/* ============================================================
+   CURSOR ARCANO
+   ============================================================ */
+#ca-cursor {
+  position:fixed; width:8px; height:8px;
+  background: var(--gold); border-radius:50%;
+  pointer-events:none; z-index:9999;
+  transform:translate(-50%,-50%);
+  mix-blend-mode:screen;
+  transition: opacity .3s;
+}
+#ca-cursor-ring {
+  position:fixed; width:36px; height:36px;
+  border:1px solid rgba(212,175,104,0.35);
+  border-radius:50%; pointer-events:none;
+  z-index:9998; transform:translate(-50%,-50%);
+  transition: width .3s ease, height .3s ease, border-color .3s;
+}
+body:has(button:hover) #ca-cursor-ring,
+body:has(input:hover) #ca-cursor-ring {
+  width:52px; height:52px;
+  border-color:rgba(212,175,104,0.7);
+}
+
+/* ============================================================
+   GRAIN OVERLAY
+   ============================================================ */
+#grain {
+  position:fixed; inset:0; z-index:9989;
+  pointer-events:none; opacity:0.03;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:300px 300px;
+  animation: grainShift 0.4s steps(1) infinite;
+}
+@keyframes grainShift {
+  0%   { background-position: 0 0; }
+  25%  { background-position: -60px 30px; }
+  50%  { background-position: 30px -60px; }
+  75%  { background-position: -30px 60px; }
+  100% { background-position: 0 0; }
+}
+
+/* ============================================================
+   VEIL — TRANSITIONS
+   ============================================================ */
+#veil {
+  position:fixed; inset:0; background:var(--void);
+  z-index:9980; opacity:0; pointer-events:none;
+  transition: opacity .55s ease;
+}
+#veil.on { opacity:1; pointer-events:all; }
+
+/* ============================================================
+   PROGRESS BAR & INDICATOR
+   ============================================================ */
+#progress-track {
+  position:fixed; top:0; left:0; right:0;
+  height:1px; z-index:9990;
+  background: rgba(255,255,255,0.04);
+  opacity:0; transition:opacity var(--tr-med);
+}
+#progress-track.visible { opacity:1; }
+#progress-bar {
+  height:100%; background: linear-gradient(90deg, var(--gold-dim), var(--gold), var(--gold-pale));
+  transition: width var(--tr-slow);
+  position:relative;
+}
+#progress-bar::after {
+  content:''; position:absolute; right:0; top:-3px;
+  width:6px; height:6px; border-radius:50%;
+  background:var(--gold); box-shadow:0 0 10px var(--glow-gold);
+}
+
+#progress-label {
+  position:fixed; top:14px; right:28px; z-index:9990;
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.3em; color:var(--text-dim);
+  opacity:0; transition:opacity var(--tr-med);
+  text-transform:uppercase;
+}
+#progress-label.visible { opacity:1; }
+
+/* Chapter dots */
+#chapter-dots {
+  position:fixed; left:28px; top:50%;
+  transform:translateY(-50%); z-index:9990;
+  display:flex; flex-direction:column; gap:18px;
+  opacity:0; transition:opacity var(--tr-med);
+}
+#chapter-dots.visible { opacity:1; }
+.c-dot {
+  position:relative; width:6px; height:6px;
+  border-radius:50%; background:var(--text-dim);
+  cursor:none; transition:all var(--tr-fast);
+}
+.c-dot.done { background:var(--gold-dim); }
+.c-dot.active { background:var(--gold); transform:scale(1.5);
+  box-shadow:0 0 8px var(--glow-gold); }
+.c-dot::after {
+  content:attr(data-lbl); position:absolute;
+  left:14px; top:50%; transform:translateY(-50%);
+  font-family:var(--ff-mono); font-size:8px;
+  letter-spacing:.18em; color:var(--text-dim);
+  white-space:nowrap; opacity:0; pointer-events:none;
+  transition:opacity var(--tr-fast); text-transform:uppercase;
+}
+.c-dot:hover::after { opacity:1; }
+
+/* Sound toggle */
+#sound-toggle {
+  position:fixed; top:14px; left:28px; z-index:9990;
+  background:none; border:1px solid var(--border);
+  color:var(--text-dim); font-family:var(--ff-mono);
+  font-size:9px; letter-spacing:.2em; padding:8px 14px;
+  cursor:none; transition:all var(--tr-fast);
+  text-transform:uppercase; opacity:0;
+  transition:opacity var(--tr-med), color var(--tr-fast), border-color var(--tr-fast);
+}
+#sound-toggle.visible { opacity:1; }
+#sound-toggle:hover { color:var(--gold); border-color:var(--gold-dim); }
+#sound-toggle.muted { opacity:.35; }
+
+/* ============================================================
+   BASE SCREEN SYSTEM
+   ============================================================ */
+.screen {
+  position:fixed; inset:0; opacity:0;
+  pointer-events:none; transition:opacity var(--tr-slow);
+  z-index:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+}
+.screen.active { opacity:1; pointer-events:all; }
+
+/* ============================================================
+   SCREEN 0 — WELCOME
+   ============================================================ */
+#s-welcome {
+  background:var(--void);
+  overflow:hidden;
+}
+
+.w-cosmos {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+}
+.w-ring {
+  position:absolute; border-radius:50%;
+  border:1px solid rgba(130,50,160,0.07);
+  animation: ringBreath 10s ease-in-out infinite;
+}
+.w-ring:nth-child(1) { width:220px;height:220px;animation-delay:0s; }
+.w-ring:nth-child(2) { width:400px;height:400px;animation-delay:2s; }
+.w-ring:nth-child(3) { width:580px;height:580px;animation-delay:4s; }
+.w-ring:nth-child(4) { width:760px;height:760px;animation-delay:6s; }
+.w-ring:nth-child(5) { width:960px;height:960px;animation-delay:8s;border-color:rgba(212,175,104,0.02); }
+@keyframes ringBreath {
+  0%,100% { opacity:.4; transform:scale(1); }
+  50%      { opacity:.08; transform:scale(1.015); }
+}
+
+.w-dot-center {
+  position:absolute; width:4px; height:4px;
+  border-radius:50%; background:var(--gold);
+  box-shadow:0 0 20px 6px rgba(212,175,104,0.25);
+  animation: dotPulse 3s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%,100% { transform:scale(1); opacity:.8; }
+  50%      { transform:scale(2); opacity:.3; }
+}
+
+.w-stars {
+  position:absolute; inset:0; overflow:hidden;
+}
+
+.w-content {
+  position:relative; z-index:2; text-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:0;
+}
+.w-eyebrow {
+  font-family:var(--ff-mono); font-size:10px;
+  letter-spacing:.4em; color:var(--gold-dim);
+  text-transform:uppercase; margin-bottom:20px;
+  opacity:0; animation:fadeSlideUp 1s .6s ease forwards;
+}
+.w-title {
+  font-family:var(--ff-display); font-size:clamp(64px,11vw,148px);
+  font-weight:400; letter-spacing:.12em; color:var(--text);
+  line-height:.9; position:relative; margin-bottom:12px;
+  opacity:0; animation:fadeSlideUp 1.2s .9s ease forwards;
+}
+.w-title-sub {
+  font-family:var(--ff-display); font-size:clamp(18px,2.5vw,30px);
+  font-weight:400; letter-spacing:.22em; color:var(--gold);
+  font-style:italic; margin-bottom:40px;
+  opacity:0; animation:fadeSlideUp 1s 1.2s ease forwards;
+}
+.w-divider {
+  width:80px; height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+  margin-bottom:32px;
+  opacity:0; animation:fadeIn 1s 1.4s ease forwards;
+}
+.w-poem {
+  font-family:var(--ff-body); font-size:14px;
+  font-style:italic; color:var(--text-mid);
+  letter-spacing:.05em; line-height:2;
+  max-width:340px; margin-bottom:48px;
+  opacity:0; animation:fadeSlideUp 1s 1.5s ease forwards;
+}
+.w-btn {
+  background:none; border:1px solid var(--gold-dim);
+  color:var(--gold); font-family:var(--ff-mono);
+  font-size:10px; letter-spacing:.35em;
+  padding:18px 48px; cursor:none;
+  position:relative; overflow:hidden;
+  transition:color var(--tr-fast), border-color var(--tr-fast);
+  opacity:0; animation:fadeSlideUp 1s 1.8s ease forwards;
+  text-transform:uppercase;
+}
+.w-btn::before {
+  content:''; position:absolute; inset:0;
+  background:var(--gold); transform:translateX(-105%);
+  transition:transform .55s cubic-bezier(.16,1,.3,1); z-index:-1;
+}
+.w-btn:hover::before { transform:translateX(0); }
+.w-btn:hover { color:var(--void); border-color:var(--gold); }
+
+@keyframes fadeSlideUp {
+  from { opacity:0; transform:translateY(22px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity:0; } to { opacity:1; }
+}
+
+/* ============================================================
+   MODULE SHARED STRUCTURE — Split Layout
+   ============================================================ */
+.module {
+  background:var(--void);
+  display:grid;
+  grid-template-columns:55% 45%;
+  height:100vh; width:100vw;
+  overflow:hidden;
+}
+
+.mod-visual {
+  position:relative; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--abyss);
+}
+.mod-visual::after {
+  content:''; position:absolute;
+  right:0; top:0; bottom:0; width:1px;
+  background:linear-gradient(180deg,transparent,var(--border-warm),transparent);
+}
+
+.mod-panel {
+  display:flex; flex-direction:column;
+  justify-content:center; padding:56px 60px;
+  position:relative; overflow:hidden;
+}
+
+.mod-number {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.4em; color:var(--gold-dim);
+  text-transform:uppercase; margin-bottom:10px;
+}
+.mod-title {
+  font-family:var(--ff-display);
+  font-size:clamp(36px,4.5vw,60px);
+  font-weight:400; letter-spacing:.07em;
+  color:var(--text); line-height:.95;
+  margin-bottom:8px;
+}
+.mod-title em { color:var(--gold); font-style:italic; }
+.mod-subtitle {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.3em; color:var(--text-dim);
+  text-transform:uppercase; margin-bottom:28px;
+}
+.mod-desc {
+  font-size:13px; color:var(--text-mid);
+  line-height:2; max-width:300px;
+  margin-bottom:36px; font-style:italic;
+  letter-spacing:.03em;
+}
+
+/* Slider system */
+.sl-wrap { margin-bottom:28px; }
+.sl-head {
+  display:flex; justify-content:space-between;
+  align-items:baseline; margin-bottom:14px;
+}
+.sl-label {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.25em; color:var(--text-dim);
+  text-transform:uppercase;
+}
+.sl-value {
+  font-family:var(--ff-display);
+  font-size:32px; color:var(--gold); font-weight:400;
+}
+.sl-value sup {
+  font-family:var(--ff-mono); font-size:11px;
+  color:var(--text-dim); margin-left:3px;
+}
+
+input[type=range] {
+  -webkit-appearance:none; width:100%;
+  height:1px; background:var(--border);
+  outline:none; cursor:none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:20px; height:20px;
+  border-radius:50%; background:var(--gold);
+  cursor:none; border:2px solid var(--void);
+  box-shadow:0 0 14px rgba(212,175,104,0.5);
+  transition:transform var(--tr-fast), box-shadow var(--tr-fast);
+}
+input[type=range]:hover::-webkit-slider-thumb {
+  transform:scale(1.35);
+  box-shadow:0 0 24px rgba(212,175,104,0.7);
+}
+input[type=range]::-moz-range-thumb {
+  width:20px; height:20px; border-radius:50%;
+  background:var(--gold); cursor:pointer;
+  border:2px solid var(--void);
+}
+
+/* Feedback pill */
+.fb-pill {
+  display:inline-flex; align-items:center; gap:10px;
+  padding:9px 20px; border:1px solid;
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.22em; text-transform:uppercase;
+  transition:all var(--tr-med); margin-top:12px;
+}
+.fb-pill::before {
+  content:''; width:5px; height:5px;
+  border-radius:50%; background:currentColor;
+  animation:pillBlink 2s ease infinite;
+  flex-shrink:0;
+}
+@keyframes pillBlink { 0%,100%{opacity:1} 50%{opacity:.2} }
+.fb-pill.ok   { border-color:var(--jade);  color:var(--jade);  }
+.fb-pill.low  { border-color:var(--silver);color:var(--silver);}
+.fb-pill.high { border-color:var(--ember); color:var(--ember); }
+.fb-pill.warn { border-color:var(--gold);  color:var(--gold);  }
+
+/* Module nav */
+.mod-nav { display:flex; gap:12px; margin-top:36px; flex-wrap:wrap; }
+.nav-b {
+  background:none; border:1px solid var(--border);
+  color:var(--text-dim); font-family:var(--ff-mono);
+  font-size:9px; letter-spacing:.22em;
+  padding:11px 22px; cursor:none;
+  transition:all var(--tr-fast); text-transform:uppercase;
+}
+.nav-b:hover { color:var(--gold); border-color:var(--gold-dim); }
+.nav-b.go {
+  border-color:var(--gold-dim); color:var(--gold);
+}
+.nav-b.go:hover { background:rgba(212,175,104,.07); }
+
+/* ============================================================
+   MODULE 1 — ISO VISUAL
+   ============================================================ */
+#s-iso { }
+
+#iso-scene {
+  width:320px; height:360px;
+  position:relative; overflow:hidden;
+  border:1px solid var(--border);
+}
+#iso-photo {
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse at 40% 35%, #1e0a24, #100816, #040208);
+  transition:filter .25s;
+}
+/* Portrait subject */
+#iso-subject {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:10px;
+}
+.iso-head {
+  width:56px; height:56px; border-radius:50%;
+  background:radial-gradient(circle at 38% 32%, #d0946a, #6a3c1a);
+  box-shadow:0 10px 40px rgba(0,0,0,.8);
+}
+.iso-torso {
+  width:88px; height:100px;
+  background:linear-gradient(180deg, #1e1028, #0e0818);
+  border-radius:44px 44px 22px 22px;
+  box-shadow:0 10px 40px rgba(0,0,0,.8);
+}
+#iso-grain {
+  position:absolute; inset:0;
+  opacity:0; mix-blend-mode:screen;
+  transition:opacity .3s;
+}
+#iso-dark-overlay {
+  position:absolute; inset:0;
+  background:rgba(0,0,0,.75);
+  transition:opacity .35s;
+}
+#iso-info {
+  position:absolute; bottom:12px; left:12px;
+  font-family:var(--ff-mono); font-size:9px;
+  color:var(--gold); letter-spacing:.12em; opacity:.5;
+}
+
+/* ============================================================
+   MODULE 2 — APERTURE VISUAL
+   ============================================================ */
+#ap-wrap {
+  display:flex; flex-direction:column;
+  align-items:center; gap:24px;
+}
+
+#ap-iris-svg {
+  width:260px; height:260px;
+  filter:drop-shadow(0 0 22px rgba(212,175,104,0.18));
+}
+
+#ap-dof-demo {
+  width:310px; height:110px;
+  position:relative; overflow:hidden;
+  border:1px solid var(--border);
+}
+.dof-back {
+  position:absolute; inset:0;
+  background:linear-gradient(90deg,#0a0818,#160a28,#0a0818);
+}
+.dof-item {
+  position:absolute; display:flex;
+  flex-direction:column; align-items:center; gap:4px;
+  bottom:20px;
+}
+.dof-orb {
+  border-radius:50%;
+  background:radial-gradient(circle,var(--gold),var(--gold-dim));
+}
+.dof-lbl {
+  font-family:var(--ff-mono); font-size:7px;
+  letter-spacing:.12em; color:var(--text-dim);
+  text-transform:uppercase;
+}
+.dof-far  { left:8%; }
+.dof-far  .dof-orb { width:18px;height:18px; }
+.dof-mid  { left:38%; }
+.dof-mid  .dof-orb { width:26px;height:26px; }
+.dof-near { left:66%; }
+.dof-near .dof-orb { width:20px;height:20px; }
+
+.dof-focus-beam {
+  position:absolute; top:0; bottom:0;
+  width:1px;
+  background:linear-gradient(180deg,transparent,rgba(212,175,104,.35),transparent);
+  transition:left .4s;
+}
+
+/* ============================================================
+   MODULE 3 — SHUTTER VISUAL
+   ============================================================ */
+#sh-scene {
+  width:340px; height:240px;
+  position:relative; overflow:hidden;
+  border:1px solid var(--border);
+  background:linear-gradient(145deg,#070510,#0e0818);
+}
+.sh-grid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+  background-size:36px 36px;
+}
+#sh-ball {
+  position:absolute; top:50%;
+  width:24px; height:24px; border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, #c8e8ff, #3070b8);
+  box-shadow:0 0 18px rgba(100,160,220,.6);
+  transform:translateY(-50%);
+  will-change:left;
+}
+#sh-trail {
+  position:absolute; top:50%; height:4px;
+  transform:translateY(-50%);
+  background:linear-gradient(90deg,transparent,rgba(100,160,220,.35));
+  pointer-events:none; transition:none;
+}
+#sh-frozen {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition:opacity .3s;
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.25em; color:var(--gold); text-transform:uppercase;
+}
+#sh-frozen::before {
+  content:'✦ '; color:var(--gold);
+}
+#sh-vel-label {
+  position:absolute; top:12px; right:12px;
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.12em; color:var(--gold); opacity:.55;
+}
+
+/* ============================================================
+   SCREEN 4 — MODO ARCANO (EXPERIMENTAL)
+   ============================================================ */
+#s-arcano {
+  background:var(--void);
+  flex-direction:column;
+  overflow:hidden; position:relative;
+}
+#arcano-canvas {
+  position:absolute; inset:0; pointer-events:none;
+}
+.arcano-inner {
+  position:relative; z-index:2;
+  display:flex; flex-direction:column;
+  align-items:center; width:100%;
+  max-height:100vh; overflow-y:auto;
+  padding:40px 0 120px;
+}
+.arcano-header {
+  text-align:center; margin-bottom:48px;
+}
+.arcano-header .eyebrow {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.4em; color:var(--gold-dim);
+  text-transform:uppercase; margin-bottom:10px;
+}
+.arcano-header h2 {
+  font-family:var(--ff-display);
+  font-size:clamp(28px,4vw,52px);
+  font-weight:400; letter-spacing:.1em; color:var(--text);
+}
+.arcano-header p {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.25em; color:var(--text-dim);
+  margin-top:8px; text-transform:uppercase;
+}
+
+.arcano-grid {
+  display:grid; grid-template-columns:repeat(3,1fr);
+  gap:32px; max-width:860px; width:90%;
+  margin-bottom:40px;
+}
+.arc-ctrl {
+  display:flex; flex-direction:column;
+  align-items:center; gap:14px;
+  padding:28px 24px;
+  border:1px solid var(--border);
+  background:rgba(255,255,255,.02);
+  position:relative; overflow:hidden;
+}
+.arc-ctrl::before {
+  content:''; position:absolute;
+  inset:0; opacity:0;
+  background:radial-gradient(circle at 50% 80%, var(--glow-gold), transparent 70%);
+  transition:opacity var(--tr-med);
+}
+.arc-ctrl:hover::before { opacity:1; }
+.arc-ctrl-lbl {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.3em; color:var(--text-dim);
+  text-transform:uppercase;
+}
+.arc-ctrl-val {
+  font-family:var(--ff-display);
+  font-size:clamp(22px,3vw,34px);
+  color:var(--gold); font-weight:400;
+  min-height:42px; text-align:center;
+}
+.arc-ctrl-val small {
+  font-family:var(--ff-mono); font-size:10px;
+  color:var(--text-dim);
+}
+
+/* EV meter */
+.ev-section {
+  display:flex; flex-direction:column;
+  align-items:center; gap:14px; margin-bottom:24px;
+}
+.ev-title {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.3em; color:var(--text-dim);
+  text-transform:uppercase;
+}
+.ev-gauge-wrap {
+  width:320px; height:4px;
+  background:var(--border); position:relative;
+}
+.ev-gauge-center {
+  position:absolute; left:50%; top:-3px;
+  width:1px; height:10px;
+  background:rgba(255,255,255,.2);
+}
+#ev-needle {
+  position:absolute; top:0; height:100%;
+  background:linear-gradient(90deg,var(--gold-dim),var(--gold));
+  transition:width .4s, left .4s, background .4s;
+}
+#ev-number {
+  font-family:var(--ff-display);
+  font-size:clamp(36px,5vw,56px);
+  font-weight:400; color:var(--gold);
+  transition:color .4s; text-align:center;
+  line-height:1;
+}
+#ev-state {
+  font-family:var(--ff-mono); font-size:10px;
+  letter-spacing:.3em; text-transform:uppercase;
+  color:var(--text-dim); transition:color .4s;
+}
+#arc-sound-viz {
+  width:320px; height:40px;
+  display:flex; align-items:flex-end;
+  gap:3px; margin-top:4px;
+}
+.sv-bar {
+  flex:1; background:var(--gold-dim);
+  border-radius:2px 2px 0 0;
+  transition:height .15s ease, background .3s;
+  min-height:3px;
+}
+
+/* ============================================================
+   SCREEN 5 — FINAL / CIERRE
+   ============================================================ */
+#s-final {
+  background:var(--void); text-align:center;
+  flex-direction:column; gap:0; overflow:hidden;
+}
+.final-cosmos {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+.final-ring {
+  position:absolute; border-radius:50%;
+  border:1px solid rgba(130,50,160,0.08);
+  animation:ringBreath 12s ease-in-out infinite;
+}
+.final-ring:nth-child(1) { width:200px;height:200px;animation-delay:0s; }
+.final-ring:nth-child(2) { width:380px;height:380px;animation-delay:2s; }
+.final-ring:nth-child(3) { width:560px;height:560px;animation-delay:4s; }
+.final-ring:nth-child(4) { width:740px;height:740px;animation-delay:6s; }
+
+.final-content {
+  position:relative; z-index:2;
+  display:flex; flex-direction:column;
+  align-items:center; gap:0;
+}
+.final-check {
+  width:60px; height:60px; border-radius:50%;
+  border:1px solid var(--gold-dim);
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:28px;
+  animation:checkAppear 1s ease forwards;
+  opacity:0;
+}
+.final-check svg { color:var(--gold); }
+@keyframes checkAppear {
+  from { opacity:0; transform:scale(.6); }
+  to   { opacity:1; transform:scale(1); }
+}
+.final-eyebrow {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.4em; color:var(--gold-dim);
+  text-transform:uppercase; margin-bottom:18px;
+  opacity:0; animation:fadeSlideUp 1s .4s ease forwards;
+}
+.final-title {
+  font-family:var(--ff-display);
+  font-size:clamp(38px,6vw,80px);
+  font-weight:400; letter-spacing:.1em; color:var(--text);
+  line-height:.9; margin-bottom:14px;
+  opacity:0; animation:fadeSlideUp 1.2s .6s ease forwards;
+}
+.final-title em { color:var(--gold); font-style:italic; }
+.final-divider {
+  width:60px; height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+  margin:24px 0;
+  opacity:0; animation:fadeIn 1s .8s ease forwards;
+}
+.final-poem {
+  font-family:var(--ff-body); font-style:italic;
+  font-size:14px; color:var(--text-mid);
+  line-height:2; max-width:360px; margin-bottom:18px;
+  opacity:0; animation:fadeSlideUp 1s 1s ease forwards;
+}
+.final-recap {
+  display:flex; gap:28px; margin-bottom:44px;
+  opacity:0; animation:fadeSlideUp 1s 1.2s ease forwards;
+}
+.recap-item {
+  display:flex; flex-direction:column;
+  align-items:center; gap:6px;
+}
+.recap-num {
+  font-family:var(--ff-display); font-size:28px;
+  color:var(--gold); font-weight:400;
+}
+.recap-lbl {
+  font-family:var(--ff-mono); font-size:8px;
+  letter-spacing:.2em; color:var(--text-dim);
+  text-transform:uppercase;
+}
+.final-btn-wrap {
+  display:flex; gap:16px;
+  opacity:0; animation:fadeSlideUp 1s 1.5s ease forwards;
+}
+.final-btn {
+  background:none; border:1px solid var(--gold-dim);
+  color:var(--gold); font-family:var(--ff-mono);
+  font-size:9px; letter-spacing:.3em;
+  padding:16px 36px; cursor:none;
+  position:relative; overflow:hidden;
+  transition:color var(--tr-fast), border-color var(--tr-fast);
+  text-transform:uppercase;
+}
+.final-btn::before {
+  content:''; position:absolute; inset:0;
+  background:var(--gold); transform:translateX(-105%);
+  transition:transform .55s cubic-bezier(.16,1,.3,1); z-index:-1;
+}
+.final-btn:hover::before { transform:translateX(0); }
+.final-btn:hover { color:var(--void); border-color:var(--gold); }
+.final-btn.sec {
+  border-color:var(--border); color:var(--text-dim);
+}
+.final-btn.sec:hover { color:var(--text); }
+
+/* ============================================================
+   TOAST / PROGRESS NARRATIVE
+   ============================================================ */
+#narrative-toast {
+  position:fixed; bottom:36px; left:50%;
+  transform:translateX(-50%) translateY(20px);
+  z-index:9991; opacity:0;
+  transition:opacity .5s ease, transform .5s cubic-bezier(.16,1,.3,1);
+  pointer-events:none;
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+}
+#narrative-toast.show {
+  opacity:1; transform:translateX(-50%) translateY(0);
+}
+.toast-inner {
+  background:rgba(10,10,18,0.9); border:1px solid var(--border-warm);
+  backdrop-filter:blur(20px); padding:14px 28px;
+  display:flex; align-items:center; gap:14px; min-width:280px;
+  max-width:420px;
+}
+.toast-icon {
+  width:28px; height:28px; border-radius:50%;
+  border:1px solid var(--gold-dim);
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+  font-size:12px; color:var(--gold);
+}
+.toast-text {
+  display:flex; flex-direction:column; gap:3px;
+}
+.toast-title {
+  font-family:var(--ff-mono); font-size:9px;
+  letter-spacing:.25em; color:var(--gold);
+  text-transform:uppercase;
+}
+.toast-body {
+  font-family:var(--ff-body); font-size:12px;
+  color:var(--text-mid); font-style:italic;
+  line-height:1.6;
+}
+.toast-progress {
+  display:flex; gap:4px;
+}
+.tp-dot {
+  width:20px; height:2px;
+  background:var(--border);
+  transition:background var(--tr-fast);
+}
+.tp-dot.done { background:var(--gold-dim); }
+.tp-dot.active { background:var(--gold); }
+
+/* ============================================================
+   SCAN LINE EFFECT (very subtle)
+   ============================================================ */
+#scanlines {
+  position:fixed; inset:0; z-index:9988; pointer-events:none;
+  background:repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(60,0,80,0.012) 3px,
+    rgba(60,0,80,0.012) 4px
+  );
+  opacity:.5;
+}
+
+/* ============================================================
+   MODULE ENTRY ANIMATION
+   ============================================================ */
+.screen.active .mod-panel > * {
+  animation: panelReveal .8s ease both;
+}
+.screen.active .mod-panel > *:nth-child(1) { animation-delay:.1s; }
+.screen.active .mod-panel > *:nth-child(2) { animation-delay:.18s; }
+.screen.active .mod-panel > *:nth-child(3) { animation-delay:.24s; }
+.screen.active .mod-panel > *:nth-child(4) { animation-delay:.3s; }
+.screen.active .mod-panel > *:nth-child(5) { animation-delay:.36s; }
+.screen.active .mod-panel > *:nth-child(6) { animation-delay:.42s; }
+.screen.active .mod-panel > *:nth-child(7) { animation-delay:.48s; }
+@keyframes panelReveal {
+  from { opacity:0; transform:translateY(14px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* Responsive */
+@media (max-width:760px) {
+  .module { grid-template-columns:1fr; grid-template-rows:50% 50%; }
+  .mod-panel { padding:32px 28px; }
+  .mod-title { font-size:clamp(28px,6vw,40px); }
+  .arcano-grid { grid-template-columns:1fr; max-width:340px; }
+  .final-recap { flex-direction:column; gap:16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- SCANLINES -->
+<div id="scanlines"></div>
+
+<!-- NARRATIVE TOAST -->
+<div id="narrative-toast">
+  <div class="toast-inner">
+    <div class="toast-icon" id="toast-icon">✦</div>
+    <div class="toast-text">
+      <div class="toast-title" id="toast-title">Módulo desbloqueado</div>
+      <div class="toast-body" id="toast-body">Has comenzado el ritual.</div>
+    </div>
+  </div>
+  <div class="toast-progress" id="toast-progress">
+    <div class="tp-dot"></div>
+    <div class="tp-dot"></div>
+    <div class="tp-dot"></div>
+    <div class="tp-dot"></div>
+  </div>
+</div>
+
+<!-- CURSOR -->
+<div id="ca-cursor"></div>
+<div id="ca-cursor-ring"></div>
+
+<!-- GRAIN -->
+<div id="grain"></div>
+
+<!-- VEIL -->
+<div id="veil"></div>
+
+<!-- PROGRESS -->
+<div id="progress-track"><div id="progress-bar" style="width:0%"></div></div>
+<div id="progress-label">ISO — 01 / 04</div>
+
+<!-- CHAPTER DOTS -->
+<nav id="chapter-dots">
+  <div class="c-dot" data-lbl="ISO"      data-s="1"></div>
+  <div class="c-dot" data-lbl="Apertura" data-s="2"></div>
+  <div class="c-dot" data-lbl="Obturación" data-s="3"></div>
+  <div class="c-dot" data-lbl="Arcano"   data-s="4"></div>
+</nav>
+
+<!-- SOUND TOGGLE -->
+<button id="sound-toggle" onclick="toggleSound()">♪ Sonido</button>
+
+<!-- ===========================================================
+     SCREEN 0 — WELCOME
+     =========================================================== -->
+<section id="s-welcome" class="screen active">
+  <div class="w-cosmos">
+    <div class="w-ring"></div><div class="w-ring"></div>
+    <div class="w-ring"></div><div class="w-ring"></div>
+    <div class="w-ring"></div>
+    <canvas id="stars-canvas" class="w-stars" style="position:absolute;inset:0;pointer-events:none;"></canvas>
+    <div class="w-dot-center"></div>
+  </div>
+  <div class="w-content">
+    <div class="w-eyebrow">Una experiencia de aprendizaje</div>
+    <h1 class="w-title">Cámara<br>Arcana</h1>
+    <div class="w-title-sub">El Ritual de la Luz</div>
+    <div class="w-divider"></div>
+    <p class="w-poem">
+      Todo comienza en la oscuridad.<br>
+      Una fracción de segundo decide<br>
+      lo que existe y lo que no.
+    </p>
+    <button class="w-btn" id="start-btn">Iniciar la experiencia</button>
+  </div>
+</section>
+
+<!-- ===========================================================
+     SCREEN 1 — ISO
+     =========================================================== -->
+<section id="s-iso" class="screen module">
+  <div class="mod-visual">
+    <div id="iso-scene">
+      <div id="iso-photo"></div>
+      <div id="iso-subject">
+        <div class="iso-head"></div>
+        <div class="iso-torso"></div>
+      </div>
+      <canvas id="iso-grain" width="320" height="360"></canvas>
+      <div id="iso-dark-overlay"></div>
+      <div id="iso-info">ISO 100</div>
+    </div>
+  </div>
+  <div class="mod-panel">
+    <div class="mod-number">— 01 de 04</div>
+    <h2 class="mod-title">ISO<br><em>Sensibilidad</em></h2>
+    <div class="mod-subtitle">La piel del sensor a la luz</div>
+    <p class="mod-desc">
+      El ISO determina cuán sensible es el sensor a la luz disponible.
+      Un número alto captura más luz, pero invoca el grano —
+      el ruido visual de la oscuridad.
+    </p>
+
+    <div class="sl-wrap">
+      <div class="sl-head">
+        <span class="sl-label">Sensibilidad ISO</span>
+        <span class="sl-value" id="iso-display">100</span>
+      </div>
+      <input type="range" id="iso-slider" min="0" max="100" value="0"
+             oninput="onISO(this.value)" aria-label="ISO slider">
+    </div>
+
+    <div id="iso-feedback" class="fb-pill low">Subexpuesto — eleva el ISO</div>
+
+    <div style="margin-top:18px;font-family:var(--ff-mono);font-size:8px;
+                letter-spacing:.2em;color:var(--text-dim);line-height:2;">
+      <span id="iso-tip">Mueve el slider para descubrir el efecto</span>
+    </div>
+
+    <div class="mod-nav">
+      <button class="nav-b" onclick="goTo(0)">← Inicio</button>
+      <button class="nav-b go" id="iso-next" onclick="goTo(2)">Apertura →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===========================================================
+     SCREEN 2 — APERTURE
+     =========================================================== -->
+<section id="s-ap" class="screen module">
+  <div class="mod-visual">
+    <div id="ap-wrap">
+      <svg id="ap-iris-svg" viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="sg" cx="50%" cy="40%" r="50%">
+            <stop offset="0%" stop-color="#200a28"/>
+            <stop offset="70%" stop-color="#140818"/>
+            <stop offset="100%" stop-color="#040108"/>
+          </radialGradient>
+          <filter id="glowF">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <circle cx="130" cy="130" r="128" stroke="rgba(212,175,104,.1)" stroke-width="1" fill="none"/>
+        <circle cx="130" cy="130" r="102" stroke="rgba(212,175,104,.05)" stroke-width="1" fill="none"/>
+        <g id="iris-blades"></g>
+        <circle id="iris-hole" cx="130" cy="130" r="85" fill="url(#sg)"/>
+        <circle id="iris-glow" cx="130" cy="130" r="85" fill="none"
+                stroke="rgba(212,175,104,.25)" stroke-width="1.5"/>
+      </svg>
+
+      <div id="ap-dof-demo">
+        <div class="dof-back"></div>
+        <div class="dof-item dof-far" id="dof-far">
+          <div class="dof-orb"></div>
+          <span class="dof-lbl">Fondo</span>
+        </div>
+        <div class="dof-item dof-mid" id="dof-mid">
+          <div class="dof-orb"></div>
+          <span class="dof-lbl">Sujeto</span>
+        </div>
+        <div class="dof-item dof-near" id="dof-near">
+          <div class="dof-orb"></div>
+          <span class="dof-lbl">Primer plano</span>
+        </div>
+        <div class="dof-focus-beam" id="dof-beam"></div>
+      </div>
+    </div>
+  </div>
+  <div class="mod-panel">
+    <div class="mod-number">— 02 de 04</div>
+    <h2 class="mod-title">Apertura<br><em>Diafragma</em></h2>
+    <div class="mod-subtitle">El iris de la cámara</div>
+    <p class="mod-desc">
+      La apertura controla cuánta luz atraviesa el objetivo.
+      Un número f/ bajo abre el iris: entra más luz y el fondo
+      se disuelve en bokeh. Un número alto lo cierra: todo queda nítido.
+    </p>
+
+    <div class="sl-wrap">
+      <div class="sl-head">
+        <span class="sl-label">Apertura del diafragma</span>
+        <span class="sl-value" id="ap-display">f/1.8</span>
+      </div>
+      <input type="range" id="ap-slider" min="0" max="100" value="0"
+             oninput="onAp(this.value)" aria-label="Aperture slider">
+    </div>
+
+    <div style="display:flex;justify-content:space-between;
+                font-family:var(--ff-mono);font-size:8px;
+                color:var(--text-dim);letter-spacing:.15em;margin-top:6px;">
+      <span>← f/1.8 Más luz</span>
+      <span>f/16 Más nitidez →</span>
+    </div>
+
+    <div id="ap-feedback" class="fb-pill warn" style="margin-top:18px;">
+      Apertura máxima — profundidad mínima
+    </div>
+
+    <div class="mod-nav">
+      <button class="nav-b" onclick="goTo(1)">← ISO</button>
+      <button class="nav-b go" onclick="goTo(3)">Obturación →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===========================================================
+     SCREEN 3 — SHUTTER
+     =========================================================== -->
+<section id="s-sh" class="screen module">
+  <div class="mod-visual">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:22px;">
+      <div id="sh-scene">
+        <div class="sh-grid"></div>
+        <div id="sh-trail"></div>
+        <div id="sh-ball"></div>
+        <div id="sh-frozen">Momento congelado</div>
+        <div id="sh-vel-label">1/1000s</div>
+      </div>
+      <div style="font-family:var(--ff-mono);font-size:8px;
+                  color:var(--text-dim);letter-spacing:.2em;
+                  text-align:center;max-width:300px;text-transform:uppercase;
+                  line-height:2;">
+        La velocidad decide si la realidad se congela o se disuelve en movimiento
+      </div>
+    </div>
+  </div>
+  <div class="mod-panel">
+    <div class="mod-number">— 03 de 04</div>
+    <h2 class="mod-title">Velocidad<br><em>Obturación</em></h2>
+    <div class="mod-subtitle">El instante que decide todo</div>
+    <p class="mod-desc">
+      El tiempo que el sensor permanece expuesto a la luz.
+      Una fracción de milisegundo congela el vuelo de un pájaro.
+      Un segundo entero convierte el mar en seda.
+    </p>
+
+    <div class="sl-wrap">
+      <div class="sl-head">
+        <span class="sl-label">Velocidad de obturación</span>
+        <span class="sl-value" id="sh-display">1/1000 <sup>s</sup></span>
+      </div>
+      <input type="range" id="sh-slider" min="0" max="100" value="0"
+             oninput="onSh(this.value)" aria-label="Shutter slider">
+    </div>
+
+    <div style="display:flex;justify-content:space-between;
+                font-family:var(--ff-mono);font-size:8px;
+                color:var(--text-dim);letter-spacing:.15em;margin-top:6px;">
+      <span>← 1/1000 Congela</span>
+      <span>1/2 Desenfoca →</span>
+    </div>
+
+    <div id="sh-feedback" class="fb-pill ok" style="margin-top:18px;">
+      Momento congelado — sin rastro
+    </div>
+
+    <div class="mod-nav">
+      <button class="nav-b" onclick="goTo(2)">← Apertura</button>
+      <button class="nav-b go" onclick="goTo(4)">Modo Arcano →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===========================================================
+     SCREEN 4 — MODO ARCANO
+     =========================================================== -->
+<section id="s-arcano" class="screen">
+  <canvas id="arcano-canvas"></canvas>
+  <div class="arcano-inner">
+    <div class="arcano-header">
+      <div class="eyebrow">Modo Arcano · Capítulo Final</div>
+      <h2>Instrumento de Luz</h2>
+      <p>Controla los tres parámetros simultáneamente</p>
+    </div>
+
+    <div class="arcano-grid">
+      <!-- ISO -->
+      <div class="arc-ctrl">
+        <div class="arc-ctrl-lbl">ISO</div>
+        <div class="arc-ctrl-val" id="arc-iso-val">100</div>
+        <input type="range" id="arc-iso" min="0" max="100" value="0"
+               oninput="onArcISO(this.value)" aria-label="Arc ISO">
+      </div>
+      <!-- APERTURA -->
+      <div class="arc-ctrl">
+        <div class="arc-ctrl-lbl">Apertura</div>
+        <div class="arc-ctrl-val" id="arc-ap-val">f/1.8</div>
+        <input type="range" id="arc-ap" min="0" max="100" value="0"
+               oninput="onArcAp(this.value)" aria-label="Arc Aperture">
+      </div>
+      <!-- OBTURACIÓN -->
+      <div class="arc-ctrl">
+        <div class="arc-ctrl-lbl">Obturación</div>
+        <div class="arc-ctrl-val" id="arc-sh-val">1/1000 <small>s</small></div>
+        <input type="range" id="arc-sh" min="0" max="100" value="0"
+               oninput="onArcSh(this.value)" aria-label="Arc Shutter">
+      </div>
+    </div>
+
+    <!-- EV Meter -->
+    <div class="ev-section">
+      <div class="ev-title">Exposición Relativa</div>
+      <div class="ev-gauge-wrap">
+        <div class="ev-gauge-center"></div>
+        <div id="ev-needle" style="left:50%;width:0%"></div>
+      </div>
+      <div id="ev-number">—</div>
+      <div id="ev-state">Ajusta los controles</div>
+    </div>
+
+    <!-- Sound viz -->
+    <div class="ev-title" style="margin-bottom:10px;">Respuesta sonora</div>
+    <div id="arc-sound-viz">
+      <div class="sv-bar" style="height:8px"></div>
+      <div class="sv-bar" style="height:12px"></div>
+      <div class="sv-bar" style="height:6px"></div>
+      <div class="sv-bar" style="height:14px"></div>
+      <div class="sv-bar" style="height:9px"></div>
+      <div class="sv-bar" style="height:11px"></div>
+      <div class="sv-bar" style="height:7px"></div>
+      <div class="sv-bar" style="height:13px"></div>
+      <div class="sv-bar" style="height:8px"></div>
+      <div class="sv-bar" style="height:10px"></div>
+      <div class="sv-bar" style="height:12px"></div>
+      <div class="sv-bar" style="height:6px"></div>
+    </div>
+
+    <div class="mod-nav" style="margin-top:36px;justify-content:center;">
+      <button class="nav-b" onclick="goTo(3)">← Obturación</button>
+      <button class="nav-b go" onclick="goTo(5)">Completar ritual →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===========================================================
+     SCREEN 5 — FINAL
+     =========================================================== -->
+<section id="s-final" class="screen">
+  <div class="final-cosmos">
+    <div class="final-ring"></div><div class="final-ring"></div>
+    <div class="final-ring"></div><div class="final-ring"></div>
+  </div>
+  <div class="final-content">
+    <div class="final-check">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.5">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <div class="final-eyebrow">Ritual completado</div>
+    <h2 class="final-title">La luz<br>te <em>pertenece</em></h2>
+    <div class="final-divider"></div>
+    <p class="final-poem">
+      Ahora entiendes que una fotografía<br>
+      no se toma — se construye.<br>
+      Con cada parámetro, una decisión.<br>
+      Con cada decisión, una imagen diferente del mundo.
+    </p>
+    <div class="final-recap">
+      <div class="recap-item">
+        <div class="recap-num" id="fin-iso">—</div>
+        <div class="recap-lbl">ISO final</div>
+      </div>
+      <div class="recap-item" style="width:1px;background:var(--border);align-self:stretch;"></div>
+      <div class="recap-item">
+        <div class="recap-num" id="fin-ap">—</div>
+        <div class="recap-lbl">Apertura</div>
+      </div>
+      <div class="recap-item" style="width:1px;background:var(--border);align-self:stretch;"></div>
+      <div class="recap-item">
+        <div class="recap-num" id="fin-sh">—</div>
+        <div class="recap-lbl">Obturación</div>
+      </div>
+    </div>
+    <div class="final-btn-wrap">
+      <button class="final-btn" onclick="resetExperience()">↺ Volver al inicio</button>
+      <button class="final-btn sec" onclick="goTo(4)">← Modo Arcano</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===========================================================
+     JAVASCRIPT — Cámara Arcana
+     =========================================================== -->
+<script>
+/* ============================================================
+   ESTADO GLOBAL
+   ============================================================ */
+const STATE = {
+  screen: 0,
+  soundOn: false,
+  isoN: 0,    // normalized 0-1
+  apN:  0,    // 0 = f/1.8, 1 = f/16
+  shN:  0,    // 0 = 1/1000, 1 = 1/2
+  arcISO: 0, arcAp: 0, arcSh: 0,
+};
+
+// Value tables
+const ISO_TABLE = [100,200,400,800,1600,3200,6400];
+const AP_TABLE  = [1.8,2.0,2.8,4.0,5.6,8.0,11,16];
+const SH_TABLE  = ['1/1000','1/500','1/250','1/125','1/60','1/30','1/15','1/8','1/4','1/2'];
+const SH_DENOM  = [1000,500,250,125,60,30,15,8,4,2];
+
+function isoFromN(n) { return ISO_TABLE[Math.round(n*(ISO_TABLE.length-1))]; }
+function apFromN (n) { return AP_TABLE [Math.round(n*(AP_TABLE.length-1))]; }
+function shFromN (n) { return SH_TABLE [Math.round(n*(SH_TABLE.length-1))]; }
+function shDenomFromN(n){ return SH_DENOM[Math.round(n*(SH_DENOM.length-1))]; }
+
+/* ============================================================
+   CURSOR
+   ============================================================ */
+let mx=0, my=0, rx=0, ry=0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  document.getElementById('ca-cursor').style.cssText +=
+    `;left:${mx}px;top:${my}px`;
+});
+(function animCursor() {
+  rx += (mx-rx)*0.11; ry += (my-ry)*0.11;
+  document.getElementById('ca-cursor-ring').style.left = rx+'px';
+  document.getElementById('ca-cursor-ring').style.top  = ry+'px';
+  requestAnimationFrame(animCursor);
+})();
+
+/* ============================================================
+   STARS — Welcome screen
+   ============================================================ */
+function initStars() {
+  const c = document.getElementById('stars-canvas');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const ctx = c.getContext('2d');
+  const stars = Array.from({length:120}, () => ({
+    x: Math.random()*c.width,
+    y: Math.random()*c.height,
+    r: Math.random()*1.2+0.2,
+    a: Math.random(),
+    speed: Math.random()*0.006+0.002,
+    phase: Math.random()*Math.PI*2,
+  }));
+  let t=0;
+  function draw() {
+    ctx.clearRect(0,0,c.width,c.height);
+    t += 0.016;
+    stars.forEach(s => {
+      const opacity = (Math.sin(t*s.speed*10+s.phase)*0.4+0.5)*s.a;
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(220,210,190,${opacity})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+window.addEventListener('load', initStars);
+
+/* ============================================================
+   AUDIO ENGINE — Web Audio API
+   ============================================================ */
+let AC=null, ambientOscs=[], ambientGain=null;
+
+function initAudio() {
+  if (AC) return;
+  AC = new (window.AudioContext||window.webkitAudioContext)();
+  ambientGain = AC.createGain();
+  ambientGain.gain.setValueAtTime(0.0001, AC.currentTime);
+  ambientGain.gain.linearRampToValueAtTime(0.05, AC.currentTime+2);
+  ambientGain.connect(AC.destination);
+
+  // Tibetan bowl: layered sine harmonics with slow LFO
+  const baseFreqs = [55, 110, 165, 220, 275, 385, 440];
+  const vols      = [0.5,0.3, 0.2, 0.15,0.1, 0.07,0.04];
+
+  baseFreqs.forEach((f,i) => {
+    const osc  = AC.createOscillator();
+    const gain = AC.createGain();
+    const lfo  = AC.createOscillator();
+    const lgain= AC.createGain();
+
+    osc.type = 'sine'; osc.frequency.value = f;
+    gain.gain.value = vols[i];
+    lfo.type = 'sine'; lfo.frequency.value = 0.05 + i*0.025;
+    lgain.gain.value = vols[i]*0.35;
+
+    lfo.connect(lgain); lgain.connect(gain.gain);
+    osc.connect(gain); gain.connect(ambientGain);
+    osc.start(); lfo.start();
+    ambientOscs.push({osc,gain,lfo,lgain});
+  });
+  STATE.soundOn = true;
+  updateSoundBtn();
+}
+
+function toggleSound() {
+  if (!AC) { initAudio(); return; }
+  STATE.soundOn = !STATE.soundOn;
+  if (STATE.soundOn) {
+    AC.resume();
+    ambientGain && (ambientGain.gain.setValueAtTime(0.001,AC.currentTime),
+                    ambientGain.gain.linearRampToValueAtTime(0.05,AC.currentTime+1));
+  } else {
+    ambientGain && ambientGain.gain.linearRampToValueAtTime(0.0001,AC.currentTime+0.8);
+  }
+  updateSoundBtn();
+}
+
+function updateSoundBtn() {
+  const btn = document.getElementById('sound-toggle');
+  btn.textContent = STATE.soundOn ? '♪ Sonido' : '⊘ Sonido';
+  btn.classList.toggle('muted', !STATE.soundOn);
+}
+
+function playTone(freq, type='sine', dur=0.5, vol=0.07, decay=true) {
+  if (!AC || !STATE.soundOn) return;
+  const osc  = AC.createOscillator();
+  const gain = AC.createGain();
+  const lp   = AC.createBiquadFilter();
+  lp.type='lowpass'; lp.frequency.value=2200;
+  osc.type=type; osc.frequency.value=freq;
+  gain.gain.setValueAtTime(0,AC.currentTime);
+  gain.gain.linearRampToValueAtTime(vol, AC.currentTime+0.02);
+  if (decay) gain.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
+  osc.connect(lp); lp.connect(gain); gain.connect(AC.destination);
+  osc.start(); osc.stop(AC.currentTime+dur+0.05);
+}
+
+function playBowl(freq=160, vol=0.07) {
+  if (!AC || !STATE.soundOn) return;
+  [freq, freq*1.5, freq*2, freq*2.5].forEach((f,i) => {
+    setTimeout(()=>playTone(f,'sine',3,vol-i*0.012),i*40);
+  });
+}
+
+function playShutter(denom=500) {
+  if (!AC || !STATE.soundOn) return;
+  // Noise burst
+  const buf = AC.createBuffer(1, Math.floor(AC.sampleRate*0.06), AC.sampleRate);
+  const data = buf.getChannelData(0);
+  for(let i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*(1-i/data.length);
+  const src   = AC.createBufferSource();
+  const gain  = AC.createGain();
+  const delay = AC.createDelay();
+  const echo  = AC.createGain();
+  src.buffer = buf;
+  const echoTime = Math.max(0.04, 1/denom*0.5);
+  delay.delayTime.value = echoTime;
+  echo.gain.value = 0.25;
+  gain.gain.setValueAtTime(0.35,AC.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.25);
+  src.connect(gain); gain.connect(AC.destination);
+  src.connect(delay); delay.connect(echo); echo.connect(AC.destination);
+  src.start();
+}
+
+// Reactive modulation for Arcano mode
+function updateArcanoAudio(isoN, apN, shN) {
+  if (!AC || !STATE.soundOn || !ambientOscs.length) return;
+  const totalEnergyN = (isoN + (1-apN) + shN) / 3;
+  const targetVol = 0.03 + totalEnergyN*0.12;
+  ambientGain.gain.linearRampToValueAtTime(targetVol, AC.currentTime+0.3);
+  // Pitch modulate first oscillator
+  const baseFreq = 55 + isoN*40;
+  ambientOscs[0].osc.frequency.linearRampToValueAtTime(baseFreq, AC.currentTime+0.3);
+  ambientOscs[1].osc.frequency.linearRampToValueAtTime(baseFreq*2 + apN*30, AC.currentTime+0.3);
+}
+
+/* ============================================================
+   NARRATIVE TOAST SYSTEM
+   ============================================================ */
+const NARRATIVES = [
+  null, // screen 0
+  { icon:'◎', title:'ISO · Sensibilidad', body:'El sensor despierta. Descubre cuánta luz necesita para ver.' },
+  { icon:'◉', title:'Apertura · Diafragma', body:'El iris de la lente se abre y cierra. La profundidad obedece.' },
+  { icon:'⊙', title:'Velocidad · Obturación', body:'El tiempo se congela o se disuelve. Tú decides cuánto dura un instante.' },
+  { icon:'✦', title:'Modo Arcano', body:'Los tres parámetros convergen. Eres el instrumento.' },
+  { icon:'◈', title:'Ritual completado', body:'La luz te pertenece.' },
+];
+
+let toastTimer = null;
+function showToast(idx) {
+  const n = NARRATIVES[idx];
+  if (!n) return;
+  const toast = document.getElementById('narrative-toast');
+  document.getElementById('toast-icon').textContent  = n.icon;
+  document.getElementById('toast-title').textContent = n.title;
+  document.getElementById('toast-body').textContent  = n.body;
+
+  // Progress dots
+  const dots = document.querySelectorAll('.tp-dot');
+  dots.forEach((d,i) => {
+    d.classList.remove('done','active');
+    const step = idx - 1; // 1-indexed screens
+    if (i < step) d.classList.add('done');
+    else if (i === step) d.classList.add('active');
+  });
+
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toast.classList.remove('show'), 3800);
+}
+
+/* ============================================================
+   NAVIGATION & PROGRESS
+   ============================================================ */
+const SCREENS = ['s-welcome','s-iso','s-ap','s-sh','s-arcano','s-final'];
+const PROGRESS_LABELS = ['','01 ISO','02 Apertura','03 Obturación','04 Arcano','Final'];
+const PROGRESS_PCTS  = [0, 22, 44, 66, 88, 100];
+const CHAPTER_NAMES  = ['ISO','Apertura','Obturación','Arcano'];
+
+function goTo(idx) {
+  if (idx === STATE.screen) return;
+  const veil = document.getElementById('veil');
+  veil.classList.add('on');
+  setTimeout(()=>{
+    SCREENS.forEach((id,i) => {
+      const el = document.getElementById(id);
+      if (i===idx) el.classList.add('active');
+      else          el.classList.remove('active');
+    });
+    STATE.screen = idx;
+    updateChrome();
+    // Module init
+    if (idx===1) initISOModule();
+    if (idx===2) initApModule();
+    if (idx===3) initShModule();
+    if (idx===4) initArcano();
+    if (idx===5) showFinal();
+
+    // Narrative toast (delayed slightly for better UX)
+    if (idx > 0) setTimeout(()=>showToast(idx), 700);
+    veil.classList.remove('on');
+  }, 520);
+}
+
+function updateChrome() {
+  const idx = STATE.screen;
+  const progressTrack = document.getElementById('progress-track');
+  const progressLabel = document.getElementById('progress-label');
+  const soundToggle   = document.getElementById('sound-toggle');
+  const dots          = document.getElementById('chapter-dots');
+
+  if (idx === 0) {
+    progressTrack.classList.remove('visible');
+    progressLabel.classList.remove('visible');
+    soundToggle.classList.remove('visible');
+    dots.classList.remove('visible');
+  } else {
+    progressTrack.classList.add('visible');
+    progressLabel.classList.add('visible');
+    soundToggle.classList.add('visible');
+    dots.classList.add('visible');
+  }
+
+  document.getElementById('progress-bar').style.width = PROGRESS_PCTS[idx]+'%';
+  if (idx > 0 && idx < 5) {
+    document.getElementById('progress-label').textContent = PROGRESS_LABELS[idx];
+  } else if (idx===5) {
+    document.getElementById('progress-label').textContent = 'Completado';
+  }
+
+  // Chapter dots
+  document.querySelectorAll('.c-dot').forEach((dot,i) => {
+    const s = parseInt(dot.dataset.s);
+    dot.classList.remove('active','done');
+    if (s === idx) dot.classList.add('active');
+    else if (s < idx) dot.classList.add('done');
+  });
+}
+
+/* ============================================================
+   START
+   ============================================================ */
+document.getElementById('start-btn').addEventListener('click', ()=>{
+  initAudio();
+  playBowl(110, 0.05);
+  goTo(1);
+});
+
+/* ============================================================
+   MODULE 1 — ISO
+   ============================================================ */
+function initISOModule() {
+  renderISOGrain(0);
+}
+
+function onISO(v) {
+  STATE.isoN = v/100;
+  const iso = isoFromN(STATE.isoN);
+  document.getElementById('iso-display').textContent = iso;
+  document.getElementById('iso-info').textContent = 'ISO '+iso;
+
+  // Visual: brightness
+  const bright = 0.2 + STATE.isoN*1.6;
+  document.getElementById('iso-photo').style.filter = `brightness(${bright})`;
+  // Overlay darkness
+  const dark = Math.max(0, 0.8 - STATE.isoN*0.95);
+  document.getElementById('iso-dark-overlay').style.opacity = dark;
+  // Grain intensity
+  const grainAlpha = STATE.isoN*STATE.isoN*0.85;
+  document.getElementById('iso-grain').style.opacity = grainAlpha;
+  renderISOGrain(iso);
+
+  // Feedback
+  const fb = document.getElementById('iso-feedback');
+  const tip = document.getElementById('iso-tip');
+  if (STATE.isoN < 0.2) {
+    fb.className='fb-pill low'; fb.innerHTML='<span></span>Subexpuesto — necesita más luz';
+    tip.textContent='ISO muy bajo: imagen oscura pero limpia';
+  } else if (STATE.isoN < 0.45) {
+    fb.className='fb-pill ok'; fb.innerHTML='<span></span>Exposición correcta';
+    tip.textContent='Rango equilibrado: luz suficiente, poco grano';
+  } else if (STATE.isoN < 0.72) {
+    fb.className='fb-pill warn'; fb.innerHTML='<span></span>ISO elevado — grano visible';
+    tip.textContent='El sensor amplifica la señal y el ruido';
+  } else {
+    fb.className='fb-pill high'; fb.innerHTML='<span></span>ISO extremo — ruido excesivo';
+    tip.textContent='6400: solo usar en oscuridad absoluta';
+  }
+
+  // Sound: subtle hum reactive to ISO
+  if (AC && STATE.soundOn && Math.random()<0.06) {
+    const freq = 60 + STATE.isoN*180;
+    playTone(freq,'sine',0.25,0.015);
+  }
+}
+
+let grainAnimating = false;
+function renderISOGrain(iso) {
+  const c = document.getElementById('iso-grain');
+  const ctx = c.getContext('2d');
+  const w=c.width, h=c.height;
+  const intensity = Math.min(1,(iso-100)/6300);
+  if (!grainAnimating && iso > 200) {
+    grainAnimating = true;
+    function animGrain() {
+      if (!grainAnimating) return;
+      const imgd = ctx.createImageData(w,h);
+      const d = imgd.data;
+      for (let i=0;i<d.length;i+=4) {
+        const g = Math.random()*255*intensity;
+        d[i]=g; d[i+1]=g*0.9; d[i+2]=g*0.8; d[i+3]=g*0.55;
+      }
+      ctx.putImageData(imgd,0,0);
+      if (document.getElementById('s-iso').classList.contains('active'))
+        requestAnimationFrame(animGrain);
+      else grainAnimating=false;
+    }
+    animGrain();
+  } else if (iso<=200) {
+    grainAnimating=false;
+    ctx.clearRect(0,0,w,h);
+  }
+}
+
+/* ============================================================
+   MODULE 2 — APERTURE
+   ============================================================ */
+function initApModule() {
+  drawIris(STATE.apN);
+  updateDOF(STATE.apN);
+}
+
+const AP_STEPS = AP_TABLE;
+function onAp(v) {
+  STATE.apN = v/100;
+  const ap = apFromN(STATE.apN);
+  document.getElementById('ap-display').textContent = 'f/'+ap;
+  drawIris(STATE.apN);
+  updateDOF(STATE.apN);
+
+  const fb = document.getElementById('ap-feedback');
+  if (STATE.apN < 0.25) {
+    fb.className='fb-pill ok'; fb.innerHTML='<span></span>Apertura máxima — fondo borroso';
+  } else if (STATE.apN < 0.6) {
+    fb.className='fb-pill warn'; fb.innerHTML='<span></span>Apertura media — balance equilibrado';
+  } else {
+    fb.className='fb-pill low'; fb.innerHTML='<span></span>Apertura mínima — todo nítido';
+  }
+
+  // Bowl sound on interaction
+  if (AC && STATE.soundOn && Math.random()<0.08) {
+    const f = 120 + (1-STATE.apN)*180;
+    playBowl(f, 0.05);
+  }
+}
+
+function drawIris(n) {
+  const svg = document.getElementById('iris-blades');
+  svg.innerHTML='';
+  const cx=130, cy=130, outerR=96, numBlades=8;
+  const bladeW = (Math.PI/numBlades)*1.7;
+  // n=0 → fully open (big hole), n=1 → closed (small hole)
+  const holeR = 85 - n*(85-8);
+  document.getElementById('iris-hole').setAttribute('r',holeR);
+  document.getElementById('iris-glow').setAttribute('r',holeR);
+  const glowA = (1-n)*0.5+0.1;
+  document.getElementById('iris-glow').setAttribute('stroke',`rgba(212,175,104,${glowA})`);
+
+  for (let i=0;i<numBlades;i++) {
+    const angle = (i/numBlades)*Math.PI*2 + n*0.4;
+    const a1=angle-bladeW/2, a2=angle+bladeW/2;
+    const ir = holeR+3;
+    const x1=cx+Math.cos(a1)*outerR, y1=cy+Math.sin(a1)*outerR;
+    const x2=cx+Math.cos(a2)*outerR, y2=cy+Math.sin(a2)*outerR;
+    const x3=cx+Math.cos(a2)*ir,     y3=cy+Math.sin(a2)*ir;
+    const x4=cx+Math.cos(a1)*ir,     y4=cy+Math.sin(a1)*ir;
+    const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const alpha = 0.72+n*0.22;
+    p.setAttribute('d',`M${x1},${y1} A${outerR},${outerR},0,0,1,${x2},${y2} L${x3},${y3} A${ir},${ir},0,0,0,${x4},${y4} Z`);
+    p.setAttribute('fill',`rgba(10,8,6,${alpha})`);
+    p.setAttribute('stroke','rgba(212,175,104,0.12)');
+    p.setAttribute('stroke-width','0.5');
+    svg.appendChild(p);
+  }
+}
+
+function updateDOF(n) {
+  // n=0: fully open → far and near blurred, mid sharp
+  // n=1: closed → all sharp
+  const farBlur  = (1-n)*7;
+  const nearBlur = (1-n)*5.5;
+  const midBlur  = 0;
+  document.getElementById('dof-far').style.filter  = `blur(${farBlur}px)`;
+  document.getElementById('dof-mid').style.filter  = `blur(${midBlur}px)`;
+  document.getElementById('dof-near').style.filter = `blur(${nearBlur}px)`;
+  // Focus beam position
+  const beamLeft = 38 + n*8;
+  document.getElementById('dof-beam').style.left = beamLeft+'%';
+}
+
+/* ============================================================
+   MODULE 3 — SHUTTER
+   ============================================================ */
+let shutterAnim = null, shutterPos = 0, shutterSpeed = 1000;
+let shutterBlurAmt = 0;
+
+function initShModule() {
+  if (shutterAnim) cancelAnimationFrame(shutterAnim);
+  animShutter();
+}
+
+function onSh(v) {
+  STATE.shN = v/100;
+  const label = shFromN(STATE.shN);
+  const denom = shDenomFromN(STATE.shN);
+  shutterSpeed  = denom;
+  shutterBlurAmt = STATE.shN*STATE.shN*45;
+
+  document.getElementById('sh-display').innerHTML = label+' <sup>s</sup>';
+  document.getElementById('sh-vel-label').textContent = label+'s';
+
+  const fb = document.getElementById('sh-feedback');
+  const frozen = document.getElementById('sh-frozen');
+  if (STATE.shN < 0.3) {
+    fb.className='fb-pill ok'; fb.innerHTML='<span></span>Momento congelado';
+    frozen.style.opacity='0';
+  } else if (STATE.shN < 0.65) {
+    fb.className='fb-pill warn'; fb.innerHTML='<span></span>Movimiento suave';
+    frozen.style.opacity='0';
+  } else {
+    fb.className='fb-pill high'; fb.innerHTML='<span></span>Imagen con trepidación';
+    frozen.style.opacity='0.7';
+  }
+
+  if (AC && STATE.soundOn) {
+    playShutter(denom);
+  }
+}
+
+function animShutter() {
+  const scene = document.getElementById('sh-scene');
+  const ball  = document.getElementById('sh-ball');
+  const trail = document.getElementById('sh-trail');
+  const W = scene.offsetWidth || 340;
+
+  let lastT = null;
+  function step(t) {
+    if (!document.getElementById('s-sh').classList.contains('active')) {
+      shutterAnim = null; return;
+    }
+    if (!lastT) lastT=t;
+    const dt=(t-lastT)/16; lastT=t;
+
+    const speed = Math.min(10, 800/shutterSpeed);
+    shutterPos += speed*dt;
+    if (shutterPos > W+40) shutterPos=-40;
+
+    ball.style.left = shutterPos+'px';
+
+    // Trail
+    const trailW = shutterBlurAmt*2.8;
+    trail.style.left   = Math.max(0,shutterPos-trailW)+'px';
+    trail.style.width  = trailW+'px';
+    trail.style.opacity= Math.min(1, shutterBlurAmt/30);
+
+    // Ball blur
+    ball.style.filter = shutterBlurAmt>5 ? `blur(${shutterBlurAmt*0.14}px)` : 'none';
+
+    shutterAnim = requestAnimationFrame(step);
+  }
+  shutterAnim = requestAnimationFrame(step);
+}
+
+/* ============================================================
+   MODULE 4 — ARCANO
+   ============================================================ */
+let arcCanvas, arcCtx, arcAnimId;
+let arcParticles = [];
+
+function initArcano() {
+  arcCanvas = document.getElementById('arcano-canvas');
+  arcCanvas.width  = window.innerWidth;
+  arcCanvas.height = window.innerHeight;
+  arcCtx = arcCanvas.getContext('2d');
+  buildParticles();
+  if (arcAnimId) cancelAnimationFrame(arcAnimId);
+  animArcano();
+  updateArcano();
+}
+
+function buildParticles() {
+  arcParticles = Array.from({length:90}, () => ({
+    x: Math.random()*window.innerWidth,
+    y: Math.random()*window.innerHeight,
+    vx:(Math.random()-.5)*.4, vy:(Math.random()-.5)*.4,
+    r: Math.random()*2+.5,
+    a: Math.random()*.5+.1,
+    hue: Math.random()>0.5?38:210,
+  }));
+}
+
+let arcSpeed=1, arcAlpha=.25;
+function animArcano() {
+  if (!arcCtx) return;
+  const W=arcCanvas.width, H=arcCanvas.height;
+  arcCtx.clearRect(0,0,W,H);
+  arcParticles.forEach(p => {
+    p.x += p.vx*arcSpeed; p.y += p.vy*arcSpeed;
+    if(p.x<0) p.x=W; if(p.x>W) p.x=0;
+    if(p.y<0) p.y=H; if(p.y>H) p.y=0;
+    arcCtx.beginPath();
+    arcCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    arcCtx.fillStyle=`hsla(${p.hue},55%,65%,${p.a*arcAlpha})`;
+    arcCtx.fill();
+  });
+  arcAnimId = requestAnimationFrame(animArcano);
+}
+
+function onArcISO(v) {
+  STATE.arcISO = v/100;
+  document.getElementById('arc-iso-val').textContent = isoFromN(STATE.arcISO);
+  updateArcano();
+}
+function onArcAp(v) {
+  STATE.arcAp = v/100;
+  document.getElementById('arc-ap-val').textContent = 'f/'+apFromN(STATE.arcAp);
+  updateArcano();
+}
+function onArcSh(v) {
+  STATE.arcSh = v/100;
+  document.getElementById('arc-sh-val').innerHTML = shFromN(STATE.arcSh)+' <small>s</small>';
+  updateArcano();
+}
+
+function updateArcano() {
+  const {arcISO:iN, arcAp:aN, arcSh:sN} = STATE;
+
+  // EV calculation (simplified)
+  const isoEV  = Math.log2(Math.max(1, isoFromN(iN)/100));
+  const apEV   = Math.log2(Math.max(.01, 16/apFromN(aN)));
+  const shDen  = shDenomFromN(sN);
+  const shEV   = -Math.log2(Math.max(1, shDen/2));
+  const totalEV = isoEV + apEV + shEV;
+
+  // Display
+  const evRnd = Math.round(totalEV*10)/10;
+  document.getElementById('ev-number').textContent = (evRnd>0?'+':'')+evRnd+' EV';
+
+  // State label + colors
+  let state='', evColor=getComputedStyle(document.documentElement).getPropertyValue('--gold').trim();
+  if (totalEV < -2) { state='Subexpuesto'; evColor='#8ea0b8'; }
+  else if (totalEV > 6) { state='Sobreexpuesto'; evColor='#c04040'; }
+  else if (Math.abs(totalEV-2) < 1.5) { state='Exposición equilibrada ✦'; evColor='#3aaa70'; }
+  else { state='Exposición aceptable'; evColor='#d4af68'; }
+
+  document.getElementById('ev-number').style.color = evColor;
+  document.getElementById('ev-state').textContent  = state;
+  document.getElementById('ev-state').style.color  = evColor;
+
+  // EV gauge
+  const gaugeN = Math.min(1,Math.max(0,(totalEV+4)/12));
+  const gaugeW = Math.abs(gaugeN-0.5)*100;
+  const gaugeL = gaugeN<0.5 ? gaugeN*100 : 50;
+  document.getElementById('ev-needle').style.width = gaugeW+'%';
+  document.getElementById('ev-needle').style.left  = gaugeL+'%';
+  document.getElementById('ev-needle').style.background =
+    totalEV<-2 ? 'linear-gradient(90deg,#7050a8,#b090d8)' :
+    totalEV>6  ? 'linear-gradient(90deg,#c04040,#e06060)' :
+                 'linear-gradient(90deg,#7a6030,#d4af68)';
+
+  // Particles
+  const energyN = (iN + (1-aN) + sN)/3;
+  arcSpeed  = 0.4+energyN*3.5;
+  arcAlpha  = 0.1+energyN*.65;
+
+  // Sound viz bars
+  const bars = document.querySelectorAll('.sv-bar');
+  bars.forEach((b,i) => {
+    const h = 4+Math.random()*(12+energyN*24);
+    b.style.height = h+'px';
+    b.style.background = energyN > 0.7 ? '#c04040' :
+                         energyN > 0.4 ? '#d4af68' : '#7a6030';
+  });
+
+  updateArcanoAudio(iN, aN, sN);
+}
+
+/* ============================================================
+   SCREEN 5 — FINAL
+   ============================================================ */
+function showFinal() {
+  // Show final values from arcano or last used
+  const iso = isoFromN(STATE.arcISO || STATE.isoN || 0);
+  const ap  = 'f/'+apFromN(STATE.arcAp || STATE.apN || 0);
+  const sh  = shFromN(STATE.arcSh || STATE.shN || 0);
+  document.getElementById('fin-iso').textContent = iso;
+  document.getElementById('fin-ap').textContent  = ap;
+  document.getElementById('fin-sh').textContent  = sh;
+
+  // Completion sound
+  if (AC && STATE.soundOn) {
+    playBowl(220, 0.07);
+    setTimeout(()=>playBowl(330, 0.05),800);
+    setTimeout(()=>playBowl(440, 0.04),1600);
+  }
+  // Stop arcano animation
+  if (arcAnimId) { cancelAnimationFrame(arcAnimId); arcAnimId=null; }
+}
+
+function resetExperience() {
+  // Reset state
+  STATE.isoN=0; STATE.apN=0; STATE.shN=0;
+  STATE.arcISO=0; STATE.arcAp=0; STATE.arcSh=0;
+  // Reset sliders
+  ['iso-slider','ap-slider','sh-slider','arc-iso','arc-ap','arc-sh']
+    .forEach(id => { const el=document.getElementById(id); if(el) el.value=0; });
+  // Go to welcome
+  goTo(0);
+  // Reset progress
+  document.getElementById('progress-bar').style.width='0%';
+}
+
+/* ============================================================
+   SOUND VIZ ANIMATION (idle)
+   ============================================================ */
+function idleSoundViz() {
+  if (!document.getElementById('s-arcano').classList.contains('active')) {
+    requestAnimationFrame(idleSoundViz); return;
+  }
+  const bars = document.querySelectorAll('.sv-bar');
+  bars.forEach(b => {
+    const current = parseFloat(b.style.height)||4;
+    const target  = 3+Math.random()*10;
+    b.style.height = (current*0.7+target*0.3)+'px';
+  });
+  setTimeout(()=>requestAnimationFrame(idleSoundViz), 150);
+}
+requestAnimationFrame(idleSoundViz);
+
+/* ============================================================
+   WINDOW RESIZE
+   ============================================================ */
+window.addEventListener('resize', ()=>{
+  const sc = document.getElementById('stars-canvas');
+  if(sc) { sc.width=window.innerWidth; sc.height=window.innerHeight; }
+  if(arcCanvas) { arcCanvas.width=window.innerWidth; arcCanvas.height=window.innerHeight; }
+});
+
+/* ============================================================
+   INIT — draw initial iris
+   ============================================================ */
+window.addEventListener('load', ()=>{
+  drawIris(0);
+  updateDOF(0);
+});
+</script>
+</body>
+</html>
